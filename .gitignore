@@ -34,3 +34,8 @@ data/keysight_index/**/LOCK
 
 # runtime db
 signalscout.sqlite
+
+# project docs must be tracked despite the *.md rule above
+!README.md
+!DEMO_SCRIPT.md
+!signalscout_build_prompt.md

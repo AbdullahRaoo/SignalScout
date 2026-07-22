@@ -50,6 +50,10 @@ class LLM:
         self.disabled = set(disabled or [])
         self.max_retries = max_retries
         self._local_ok: Optional[bool] = None
+        # Providers that have exhausted their quota this run. Retrying a
+        # provider that is out of requests-per-day just burns wall-clock on
+        # backoff before the inevitable failover, so we stop asking.
+        self._cooled: set[str] = set()
 
     # ---- routing -------------------------------------------------------
     def local_available(self) -> bool:
@@ -69,7 +73,11 @@ class LLM:
         order = ["gemini", "groq", "cerebras"]
         if tier == "extraction" and self.local_available():
             order = ["ollama", *order]
-        return [p for p in order if p not in self.disabled and self.s.has(p)]
+        usable = [p for p in order if p not in self.disabled and self.s.has(p)]
+        live = [p for p in usable if p not in self._cooled]
+        # If everything is cooled down, try anyway rather than refusing outright —
+        # a quota window may have rolled over.
+        return live or usable
 
     # ---- prompt prep ---------------------------------------------------
     def _prep(self, messages: list[dict], schema: Optional[type[BaseModel]]) -> list[dict]:
@@ -121,6 +129,13 @@ class LLM:
                 except RetryableError as e:
                     log_call({"event": "retryable", "provider": provider, "tier": tier,
                               "status": e.status, "attempt": attempt, "error": str(e)})
+                    if e.status == 429 and "quota" in str(e).lower():
+                        # Out of requests-per-day: stop trying this provider.
+                        self._cooled.add(provider)
+                        log_call({"event": "cooldown", "provider": provider,
+                                  "tier": tier, "reason": "quota exhausted"})
+                        errors.append(f"{provider}: {e}")
+                        break
                     if attempt < self.max_retries:
                         time.sleep(0.8 * (2 ** attempt) + random.uniform(0, 0.3))
                         continue

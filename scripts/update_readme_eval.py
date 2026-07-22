@@ -44,15 +44,14 @@ def build_block(ev: dict) -> str:
 
     if rows:
         out += ["", "<details><summary>Per-company results</summary>", "",
-                "| Company | Expected | Got | Score | Signals | Citations valid | Latency |",
-                "|---|---|---|---|---|---|---|"]
+                "| Company | Expected | Got | Score | Signals | Citations valid | Latency | Result |",
+                "|---|---|---|---|---|---|---|---|"]
         for r in rows:
-            mark = "PASS" if r.get("ok") else "FAIL"
             out.append(
                 f"| {r['company']} | {r['expected']} | {r['tier']} "
                 f"| {r.get('score', '-')} | {r.get('signals', '-')} "
-                f"| {r.get('citations', '-')} | {r.get('latency_s', 0)}s | {mark} |".replace(
-                    "| PASS |", "| ✅ |").replace("| FAIL |", "| ❌ |")
+                f"| {r.get('citations', '-')} | {r.get('latency_s', 0)}s "
+                f"| {'pass' if r.get('ok') else 'FAIL'} |"
             )
         out += ["", "</details>"]
     return "\n".join(out)
