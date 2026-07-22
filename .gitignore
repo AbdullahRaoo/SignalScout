@@ -29,3 +29,5 @@ Thumbs.db
 !data/keysight_index/
 !data/keysight_index/**
 *.md
+# Milvus Lite runtime artifacts (ship the data, not the locks)
+data/keysight_index/**/LOCK

@@ -14,9 +14,13 @@ feedparser==6.0.11
 beautifulsoup4==4.12.3
 lxml==5.3.0
 
-# RAG (local, CPU)
-fastembed==0.4.2
-pymilvus==2.5.4
+# RAG (local, CPU only — no torch, no GPU)
+# fastembed <0.5 caps at Python <3.13; pymilvus <3 needs pkg_resources, which
+# setuptools 81+ removed. These pins are what actually works on Python 3.13.
+fastembed==0.8.0
+pymilvus==3.0.0
+milvus-lite==3.1.0
+setuptools>=80
 
 # UI
 streamlit==1.40.2
