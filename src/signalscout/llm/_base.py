@@ -13,12 +13,20 @@ class LLMError(Exception):
 
 
 class RetryableError(LLMError):
-    """429 / 5xx / network — worth a backoff-retry, then failover."""
+    """429 / 5xx / network — worth a backoff-retry, then failover.
 
-    def __init__(self, status: int, message: str, ratelimit: Optional[dict] = None):
+    `retry_after` is the server's own stated wait in seconds when it gives one.
+    Token-per-minute buckets need tens of seconds, which exponential backoff
+    from a sub-second base will never reach, so we honour the server instead of
+    guessing.
+    """
+
+    def __init__(self, status: int, message: str, ratelimit: Optional[dict] = None,
+                 retry_after: Optional[float] = None):
         super().__init__(f"[{status}] {message}")
         self.status = status
         self.ratelimit = ratelimit or {}
+        self.retry_after = retry_after
 
 
 class ProviderError(LLMError):

@@ -34,6 +34,10 @@ _ADAPTERS = {
 
 _FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
 
+# Longest we will wait on a single 429 before giving up and failing over.
+# Sized to clear a per-minute token bucket.
+MAX_BACKOFF_S = 65.0
+
 
 def _strip_fences(text: str) -> str:
     return _FENCE_RE.sub("", text).strip()
@@ -123,7 +127,8 @@ class LLM:
                         "event": "ok", "provider": provider, "tier": tier,
                         "model": res.model, "latency_ms": res.latency_ms,
                         "tokens_in": res.tokens_in, "tokens_out": res.tokens_out,
-                        "served_local": res.served_local, "attempt": attempt,
+                        "served_local": res.served_local,
+                        "local_tok_s": res.local_tok_s, "attempt": attempt,
                     })
                     return res
                 except RetryableError as e:
@@ -137,7 +142,11 @@ class LLM:
                         errors.append(f"{provider}: {e}")
                         break
                     if attempt < self.max_retries:
-                        time.sleep(0.8 * (2 ** attempt) + random.uniform(0, 0.3))
+                        # Honour the server's stated wait; a token-per-minute
+                        # bucket needs tens of seconds, which exponential
+                        # backoff from 0.8s would never reach.
+                        delay = e.retry_after or (0.8 * (2 ** attempt))
+                        time.sleep(min(delay, MAX_BACKOFF_S) + random.uniform(0, 0.3))
                         continue
                     errors.append(f"{provider}: {e}")
                 except ProviderError as e:

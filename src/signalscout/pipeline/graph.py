@@ -220,6 +220,8 @@ def _collect_stats(final: dict, started: float) -> RunStats:
             providers.append(rec.get("provider", ""))
             if rec.get("served_local"):
                 local += 1
+                if rec.get("local_tok_s"):
+                    tok_s.append(float(rec["local_tok_s"]))
             else:
                 remote += 1
 

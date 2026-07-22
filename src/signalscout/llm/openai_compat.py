@@ -5,6 +5,7 @@ from __future__ import annotations
 import requests
 
 from ._base import LLMResult, ProviderError, RetryableError
+from .ratelimit import parse_retry_after
 
 
 def chat(
@@ -32,7 +33,8 @@ def chat(
 
     ratelimit = {k: v for k, v in r.headers.items() if k.lower().startswith("x-ratelimit")}
     if r.status_code == 429 or r.status_code >= 500:
-        raise RetryableError(r.status_code, r.text[:300], ratelimit)
+        raise RetryableError(r.status_code, r.text[:300], ratelimit,
+                             retry_after=parse_retry_after(dict(r.headers), r.text))
     if r.status_code >= 400:
         raise ProviderError(r.status_code, r.text[:300])
 

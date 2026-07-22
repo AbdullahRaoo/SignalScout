@@ -189,6 +189,10 @@ system.**
 - **Company scale needs a Wikipedia infobox.** Wikipedia's `/w/api.php` and
   `/api/` are robots-disallowed, so we parse article pages directly. Companies
   without an infobox get `company_scale: 0` and an abstention.
+- **The company's own website is not crawled.** The original spec listed a
+  `/careers` + `/news` + `/about` collector via httpx/trafilatura; it isn't
+  built, so those dependencies were dropped rather than shipped unused. Signals
+  come from job boards, GDELT, SEC EDGAR and Wikipedia.
 - **`insufficient_evidence` is deliberately easy to trigger.** That's the
   point, but it means a real company with a thin public footprint may abstain.
 - **The deployed public URL runs cloud-only** — Streamlit Community Cloud has
