@@ -1,0 +1,30 @@
+# Secrets — never commit
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Local caches / runtime data (NOT the shipped RAG index)
+logs/
+*.log
+.cache/
+http_cache.sqlite
+signalscout.sqlite
+*.sqlite-journal
+
+# fastembed / model downloads
+.fastembed_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Keep the shipped Keysight index
+!data/keysight_index/
+!data/keysight_index/**
