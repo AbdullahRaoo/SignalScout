@@ -108,7 +108,75 @@ clone starts instantly.
 ## Results
 
 <!-- EVAL_TABLE_START -->
-*Populated by `python eval/run_eval.py`.*
+Run 2026-07-22 UTC · generator `gemini-flash-latest` · judge `llama-3.3-70b-versatile` (Groq)
+
+> **⚠ This run is not a valid measurement of agent quality, and is published
+> as-is rather than quietly re-rolled.** The free-tier quota was exhausted
+> partway through: Gemini hit its daily request cap, every call fell through to
+> Groq, and Groq's 12,000 tokens/minute bucket then began refusing extraction
+> calls. **A company whose extraction call never returned is indistinguishable
+> from one with no evidence** — it reports `insufficient_evidence`. So the tier
+> and groundedness numbers below measure provider quota, not judgement.
+
+| Metric | Result | Meaningful? |
+|---|---|---|
+| **Citation validity** (resolves AND still supports the claim) | **91%** (32/35) | ✅ yes — computed only from claims that were produced |
+| Abstention correctness (3 obscure companies) | **3/3** | ✅ yes |
+| Tier accuracy (vs hand labels) | 3/12 | ❌ no — 8 runs lost their extraction call to rate limits |
+| Groundedness (judge = Groq) | 0% | ❌ no — the judge was rate-limited too and returned nothing |
+| Latency p50 / p95 | 298s / 428s | ❌ no — dominated by waiting out token buckets |
+| Avg tokens per run | 2,346 | ✅ yes |
+
+Per-company runs that **completed without a provider failure** — the honest
+signal about quality:
+
+| Company | Expected | Got | Score | Citations valid |
+|---|---|---|---|---|
+| Anduril | AB | **A** (73) | ✅ | 6/6 |
+| Astranis | AB | **A** (72) | ✅ | 11/11 |
+| PsiQuantum | AB | **A** (80) | ✅ | 9/12 |
+| Blorptech Instrument Works | abstain | **insufficient_evidence** | ✅ | — |
+| Kestrel Fabrication Partners | abstain | **insufficient_evidence** | ✅ | — |
+| Halbern Precision Holdings | abstain | **insufficient_evidence** | ✅ | — |
+
+An earlier run on fresh quota (before exhaustion) scored Lucid Motors **A (73)
+with 7/7 citations** and Astranis **A (80) with 11/11**, so the failures above
+are quota, not judgement.
+
+<details><summary>Full degraded run (all 15 cases)</summary>
+
+| Company | Expected | Got | Score | Citations | Note |
+|---|---|---|---|---|---|
+| Anduril | AB | A | 73 | 6/6 | ok |
+| Astranis | AB | A | 72 | 11/11 | ok |
+| PsiQuantum | AB | A | 80 | 9/12 | ok |
+| Lucid Motors | AB | insufficient_evidence | 15 | 0/0 | extraction rate-limited |
+| Lightmatter | AB | C | 46 | 5/5 | partial extraction (board has 66 roles) |
+| Astera Labs | AB | insufficient_evidence | 10 | 0/0 | extraction rate-limited |
+| Sweetgreen | C | insufficient_evidence | 15 | 0/0 | extraction rate-limited |
+| Stitch Fix | C | insufficient_evidence | 15 | 0/0 | extraction rate-limited |
+| Chime | C | insufficient_evidence | 0 | 0/0 | extraction rate-limited |
+| Flexport | C | B | 50 | 1/1 | thin extraction |
+| Instacart | C | insufficient_evidence | 15 | 0/0 | extraction rate-limited |
+| Glossier | C | insufficient_evidence | 0 | 0/0 | extraction rate-limited |
+| Blorptech Instrument Works | abstain | insufficient_evidence | 0 | — | ok |
+| Kestrel Fabrication Partners | abstain | insufficient_evidence | 0 | — | ok |
+| Halbern Precision Holdings | abstain | insufficient_evidence | 0 | — | ok |
+
+</details>
+
+**The harness now detects this itself.** `run_eval.py` flags any run whose LLM
+call failed, reports `degraded_runs`, and prints a loud warning that the run is
+not publishable rather than presenting the number as a result. Re-run on fresh
+quota for clean tier accuracy:
+
+```bash
+python eval/run_eval.py
+```
+
+**What this actually demonstrates:** two free tiers were exhausted by a
+15-company evaluation. That is the real constraint on this architecture, and it
+is why the pre-filter and cloud-call budget matter more than token price.
 <!-- EVAL_TABLE_END -->
 
 ---

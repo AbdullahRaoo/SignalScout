@@ -119,14 +119,26 @@ def main() -> None:
 
     print(f"\nRunning eval: {len(golden)} labelled + {len(abstain)} abstention cases\n")
 
+    degraded_runs: list[str] = []
+
     for name, expected, why in golden:
         t0 = time.perf_counter()
         try:
-            brief, _ = run_brief(name, llm=generator, client=client)
+            brief, final = run_brief(name, llm=generator, client=client)
         except Exception as e:  # a broken run is a failed row, not a crashed harness
             rows.append({"company": name, "expected": expected, "tier": f"ERROR: {type(e).__name__}",
-                         "ok": False, "signals": 0, "citations": "0/0", "latency_s": 0})
+                         "ok": False, "signals": 0, "citations": "0/0", "latency_s": 0,
+                         "degraded": True})
+            degraded_runs.append(name)
             continue
+
+        # An LLM call that never completed means this row measures our provider
+        # quota, not the agent's judgement. Track it so the summary can say so
+        # instead of quietly reporting a bad score as a real result.
+        notes = final.get("notes", [])
+        is_degraded = any("failed" in n for n in notes)
+        if is_degraded:
+            degraded_runs.append(name)
 
         v, t = citation_validity(client, brief)
         cite_valid += v
@@ -145,8 +157,10 @@ def main() -> None:
             "company": name, "expected": expected, "tier": brief.fit_score.tier,
             "score": brief.fit_score.total, "ok": ok, "signals": len(brief.signals),
             "citations": f"{v}/{t}", "latency_s": round(brief.run_stats.latency_ms / 1000, 1),
+            "degraded": is_degraded,
         })
-        print(f"  {'PASS' if ok else 'FAIL'}  {name:22s} expected={expected:3s} "
+        print(f"  {'PASS' if ok else 'FAIL'}{'  [DEGRADED]' if is_degraded else ''}  "
+              f"{name:22s} expected={expected:3s} "
               f"got={brief.fit_score.tier:22s} score={brief.fit_score.total:3d} "
               f"cites={v}/{t}  {time.perf_counter()-t0:.0f}s")
 
@@ -171,14 +185,19 @@ def main() -> None:
     g_pct = (100.0 * ground_totals["supported"] / g_total) if g_total else 0.0
     real_lat = [l for l in latencies if l]
 
+    n_degraded = len(degraded_runs)
+    valid = n_degraded == 0 and g_total > 0
+
     summary = {
         "tier_accuracy": f"{tier_correct}/{len(golden)}",
         "citation_validity": f"{cite_pct:.0f}%",
-        "groundedness_supported": f"{g_pct:.0f}%",
+        "groundedness_supported": f"{g_pct:.0f}%" if g_total else "n/a (judge unavailable)",
         "abstention_correctness": f"{abstain_correct}/{len(abstain)}",
         "latency_p50_s": round(statistics.median(real_lat) / 1000, 1) if real_lat else 0,
         "latency_p95_s": round(sorted(real_lat)[int(len(real_lat) * 0.95) - 1] / 1000, 1) if real_lat else 0,
         "avg_tokens_per_run": int(statistics.mean(tokens)) if tokens else 0,
+        "degraded_runs": f"{n_degraded}/{len(golden)}",
+        "valid": valid,
     }
 
     print("\n" + "=" * 66)
@@ -188,10 +207,24 @@ def main() -> None:
         print(f"{k:28s} {v}")
     print("=" * 66)
     print(f"generator: {settings.gemini_model} (gemini) | judge: {settings.groq_model} (groq)")
-    print(f"citations checked: {cite_valid}/{cite_total} valid\n")
+    print(f"citations checked: {cite_valid}/{cite_total} valid")
+
+    if not valid:
+        print("\n" + "!" * 66)
+        print("THIS RUN IS NOT A VALID MEASUREMENT OF AGENT QUALITY.")
+        if n_degraded:
+            print(f"{n_degraded} run(s) had an LLM call fail outright "
+                  f"({', '.join(degraded_runs[:6])}{'...' if n_degraded > 6 else ''}).")
+        if not g_total:
+            print("The groundedness judge returned nothing - it was rate-limited too.")
+        print("Tier accuracy and groundedness measure provider quota here, not judgement.")
+        print("Citation validity and abstention correctness are still meaningful:")
+        print("they depend on runs that did complete.")
+        print("Re-run once quota resets to get publishable numbers.")
+        print("!" * 66)
 
     db.save_eval({"summary": summary, "rows": rows}, model=settings.gemini_model)
-    print("Saved to SQLite (visible in the Streamlit 'Eval' tab).")
+    print("\nSaved to SQLite (visible in the Streamlit 'Eval' tab).")
 
 
 if __name__ == "__main__":

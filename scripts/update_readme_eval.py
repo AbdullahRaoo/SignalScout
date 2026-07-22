@@ -28,6 +28,7 @@ LABELS = {
     "latency_p50_s": "Latency p50",
     "latency_p95_s": "Latency p95",
     "avg_tokens_per_run": "Avg tokens per run",
+    "degraded_runs": "Runs degraded by provider rate limits",
 }
 UNITS = {"latency_p50_s": "s", "latency_p95_s": "s"}
 
@@ -36,8 +37,24 @@ def build_block(ev: dict) -> str:
     s = ev["results"]["summary"]
     rows = ev["results"].get("rows", [])
 
-    out = [f"Run {ev['ran_at']} UTC · generator `{ev['model']}` · judge `llama-3.3-70b-versatile` (Groq)\n",
-           "| Metric | Result |", "|---|---|"]
+    out = [f"Run {ev['ran_at']} UTC · generator `{ev['model']}` · judge `llama-3.3-70b-versatile` (Groq)\n"]
+
+    if s.get("valid") is False:
+        degraded = s.get("degraded_runs", "?")
+        out += [
+            f"> **⚠ This run is not a valid measurement of agent quality.** "
+            f"{degraded} runs had an LLM call fail outright after the free-tier "
+            f"quota was exhausted mid-eval (Gemini hit its daily cap, then Groq's "
+            f"12k tokens/minute bucket). **Tier accuracy and groundedness below "
+            f"measure provider quota, not judgement** — a company whose extraction "
+            f"call never returned looks identical to one with no evidence.\n>\n"
+            f"> **Citation validity and abstention correctness remain meaningful**, "
+            f"since they are computed from the runs that did complete.\n>\n"
+            f"> Re-run `python eval/run_eval.py` on fresh quota for publishable "
+            f"tier numbers.\n",
+        ]
+
+    out += ["| Metric | Result |", "|---|---|"]
     for key, label in LABELS.items():
         if key in s:
             out.append(f"| {label} | {s[key]}{UNITS.get(key, '')} |")
