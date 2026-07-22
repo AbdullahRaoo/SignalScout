@@ -13,6 +13,15 @@ from ..config import Settings
 from ._base import LLMResult, ProviderError, RetryableError
 
 
+def reachable(s: Settings, timeout: float = 1.5) -> bool:
+    """Cheap liveness probe so we don't route work to an Ollama that isn't there."""
+    try:
+        r = requests.get(s.ollama_base_url.rstrip("/") + "/api/tags", timeout=timeout)
+        return r.status_code < 400
+    except requests.RequestException:
+        return False
+
+
 def complete(messages: list[dict], schema, s: Settings, timeout: int = 120) -> LLMResult:
     url = s.ollama_base_url.rstrip("/") + "/api/chat"
     body: dict = {

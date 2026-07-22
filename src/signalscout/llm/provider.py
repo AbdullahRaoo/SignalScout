@@ -49,13 +49,26 @@ class LLM:
         self.s = settings or default_settings
         self.disabled = set(disabled or [])
         self.max_retries = max_retries
+        self._local_ok: Optional[bool] = None
 
     # ---- routing -------------------------------------------------------
+    def local_available(self) -> bool:
+        """Probe Ollama once per LLM instance and remember the answer.
+
+        Without this we would attempt (and fail) a local call for every single
+        document on a machine with no Ollama, which is both slow and misleading
+        in the run log.
+        """
+        if self._local_ok is None:
+            self._local_ok = (self.s.runtime_profile == "laptop"
+                              and "ollama" not in self.disabled
+                              and ollama.reachable(self.s))
+        return self._local_ok
+
     def _chain(self, tier: str) -> list[str]:
-        if tier == "extraction" and self.s.runtime_profile == "laptop":
-            order = ["ollama", "gemini", "groq", "cerebras"]
-        else:
-            order = ["gemini", "groq", "cerebras"]
+        order = ["gemini", "groq", "cerebras"]
+        if tier == "extraction" and self.local_available():
+            order = ["ollama", *order]
         return [p for p in order if p not in self.disabled and self.s.has(p)]
 
     # ---- prompt prep ---------------------------------------------------

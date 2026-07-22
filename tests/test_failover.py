@@ -63,24 +63,56 @@ def test_all_providers_fail_raises(patch_adapters):
         llm.complete([{"role": "user", "content": "hi"}], tier="judgment")
 
 
-def test_extraction_prefers_local_on_laptop(patch_adapters):
-    calls = []
-
+def _tracked_adapters(calls):
     def track(name):
         def _fn(m, sc, s):
             calls.append(name)
             return _ok(name)
         return _fn
+    return {n: track(n) for n in ("ollama", "gemini", "groq", "cerebras")}
 
-    patch_adapters({
-        "ollama": track("ollama"),
-        "gemini": track("gemini"),
-        "groq": track("groq"),
-        "cerebras": track("cerebras"),
-    })
+
+def _laptop_settings() -> Settings:
     s = Settings(gemini_api_key="g", groq_api_key="q", cerebras_api_key="c")
     object.__setattr__(s, "runtime_profile", "laptop")
-    llm = LLM(settings=s)
+    return s
+
+
+def test_extraction_prefers_local_when_ollama_is_up(patch_adapters, monkeypatch):
+    calls: list[str] = []
+    patch_adapters(_tracked_adapters(calls))
+    monkeypatch.setattr(provider_mod.ollama, "reachable", lambda s, timeout=1.5: True)
+
+    llm = LLM(settings=_laptop_settings())
     res = llm.complete([{"role": "user", "content": "hi"}], tier="extraction")
     assert res.provider == "ollama"
     assert calls == ["ollama"]
+
+
+def test_extraction_falls_back_to_cloud_when_ollama_is_down(patch_adapters, monkeypatch):
+    """A machine with no GPU must still produce a brief — and must not waste
+    a failed local call on every single document."""
+    calls: list[str] = []
+    patch_adapters(_tracked_adapters(calls))
+    monkeypatch.setattr(provider_mod.ollama, "reachable", lambda s, timeout=1.5: False)
+
+    llm = LLM(settings=_laptop_settings())
+    res = llm.complete([{"role": "user", "content": "hi"}], tier="extraction")
+    assert res.provider == "gemini"
+    assert "ollama" not in calls
+
+
+def test_local_probe_runs_once_per_instance(patch_adapters, monkeypatch):
+    calls: list[str] = []
+    probes = {"n": 0}
+    patch_adapters(_tracked_adapters(calls))
+
+    def _probe(s, timeout=1.5):
+        probes["n"] += 1
+        return False
+
+    monkeypatch.setattr(provider_mod.ollama, "reachable", _probe)
+    llm = LLM(settings=_laptop_settings())
+    for _ in range(3):
+        llm.complete([{"role": "user", "content": "hi"}], tier="extraction")
+    assert probes["n"] == 1
