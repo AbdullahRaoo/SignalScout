@@ -158,6 +158,11 @@ def save_eval(results: dict[str, Any], model: str = "",
 
 
 def latest_eval(conn: Optional[sqlite3.Connection] = None) -> Optional[dict]:
+    """Latest eval from SQLite, falling back to the committed results file.
+
+    A fresh deploy has no database, so without the fallback the Eval tab would
+    be empty on the hosted demo even though the numbers exist in the repo.
+    """
     own = conn is None
     conn = conn or connect()
     row = conn.execute("SELECT * FROM eval_runs ORDER BY id DESC LIMIT 1").fetchone()
@@ -167,4 +172,16 @@ def latest_eval(conn: Optional[sqlite3.Connection] = None) -> Optional[dict]:
                "results": json.loads(row["results_json"])}
     if own:
         conn.close()
-    return out
+    return out or _eval_from_file()
+
+
+def _eval_from_file() -> Optional[dict]:
+    path = PROJECT_ROOT / "data" / "eval_results.json"
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return None
+    return {"ran_at": f"{data.get('ran_at', '?')} (shipped with repo)",
+            "model": data.get("model", ""), "results": data.get("results", {})}

@@ -212,14 +212,40 @@ def tab_eval() -> None:
     if not ev:
         st.info("No eval recorded yet. Run `python eval/run_eval.py`.")
         return
-    st.caption(f"Ran at {ev['ran_at']} - model {ev['model'] or 'n/a'}")
+    st.caption(f"Ran at {ev['ran_at']} - generator {ev['model'] or 'n/a'}, judge on a different provider")
     res = ev["results"]
-    summary = res.get("summary", {})
-    cols = st.columns(len(summary) or 1)
-    for col, (k, v) in zip(cols, summary.items()):
+    summary = dict(res.get("summary", {}))
+    valid = summary.pop("valid", None)
+    degraded = summary.get("degraded_runs", "")
+
+    if valid is False:
+        st.error(
+            f"**This run is not a valid measurement of agent quality.** "
+            f"{degraded} runs lost an LLM call to free-tier rate limits. A run whose "
+            f"extraction never returned is indistinguishable from one with no evidence, "
+            f"so **tier accuracy and groundedness below reflect provider quota, not "
+            f"judgement**. Citation validity and abstention correctness are still "
+            f"meaningful - they come from the runs that completed."
+        )
+
+    headline = {k: summary[k] for k in
+                ("citation_validity", "abstention_correctness", "tier_accuracy", "degraded_runs")
+                if k in summary}
+    cols = st.columns(len(headline) or 1)
+    for col, (k, v) in zip(cols, headline.items()):
         col.metric(k.replace("_", " "), v)
-    if res.get("rows"):
-        st.dataframe(res["rows"], use_container_width=True, hide_index=True)
+
+    rest = {k: v for k, v in summary.items() if k not in headline}
+    if rest:
+        st.caption(" · ".join(f"{k.replace('_', ' ')}: {v}" for k, v in rest.items()))
+
+    rows = res.get("rows")
+    if rows:
+        st.dataframe(
+            [{**{k: v for k, v in r.items() if k != "degraded"},
+              "note": "rate-limited" if r.get("degraded") else ""} for r in rows],
+            use_container_width=True, hide_index=True,
+        )
 
 
 # ---------------------------------------------------------------- main

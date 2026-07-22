@@ -223,8 +223,26 @@ def main() -> None:
         print("Re-run once quota resets to get publishable numbers.")
         print("!" * 66)
 
-    db.save_eval({"summary": summary, "rows": rows}, model=settings.gemini_model)
-    print("\nSaved to SQLite (visible in the Streamlit 'Eval' tab).")
+    payload = {"summary": summary, "rows": rows}
+    db.save_eval(payload, model=settings.gemini_model)
+
+    # Also write a committed artifact. SQLite is gitignored, so without this the
+    # deployed app has no eval numbers to show — and the eval table is one of
+    # the main things a reviewer looks for.
+    import json
+    from datetime import datetime, timezone
+
+    results_path = pathlib.Path(__file__).resolve().parents[1] / "data" / "eval_results.json"
+    results_path.parent.mkdir(parents=True, exist_ok=True)
+    results_path.write_text(json.dumps({
+        "ran_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+        "model": settings.gemini_model,
+        "judge": settings.groq_model,
+        "results": payload,
+    }, indent=2), encoding="utf-8")
+
+    print(f"\nSaved to SQLite and to {results_path.relative_to(results_path.parents[1])}")
+    print("(commit that file so the deployed app can show these numbers).")
 
 
 if __name__ == "__main__":

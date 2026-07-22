@@ -39,3 +39,6 @@ signalscout.sqlite
 !README.md
 !DEMO_SCRIPT.md
 !signalscout_build_prompt.md
+
+# shipped eval results so the deployed app can show real numbers
+!data/eval_results.json
