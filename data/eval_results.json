@@ -1,0 +1,179 @@
+{
+  "ran_at": "2026-07-22 16:29:47",
+  "model": "gemini-flash-latest",
+  "judge": "llama-3.3-70b-versatile",
+  "results": {
+    "summary": {
+      "tier_accuracy": "8/12",
+      "citation_validity": "88%",
+      "groundedness_supported": "20%",
+      "abstention_correctness": "3/3",
+      "latency_p50_s": 112.4,
+      "latency_p95_s": 302.0,
+      "avg_tokens_per_run": 5188,
+      "degraded_runs": "6/12",
+      "valid": false
+    },
+    "rows": [
+      {
+        "company": "Anduril",
+        "expected": "AB",
+        "tier": "A",
+        "score": 76,
+        "ok": true,
+        "signals": 9,
+        "citations": "9/9",
+        "latency_s": 77.0,
+        "degraded": false
+      },
+      {
+        "company": "Astranis",
+        "expected": "AB",
+        "tier": "A",
+        "score": 72,
+        "ok": true,
+        "signals": 10,
+        "citations": "10/10",
+        "latency_s": 35.3,
+        "degraded": false
+      },
+      {
+        "company": "PsiQuantum",
+        "expected": "AB",
+        "tier": "A",
+        "score": 86,
+        "ok": true,
+        "signals": 12,
+        "citations": "5/12",
+        "latency_s": 66.5,
+        "degraded": false
+      },
+      {
+        "company": "Lucid Motors",
+        "expected": "AB",
+        "tier": "B",
+        "score": 62,
+        "ok": true,
+        "signals": 2,
+        "citations": "2/2",
+        "latency_s": 30.5,
+        "degraded": false
+      },
+      {
+        "company": "Lightmatter",
+        "expected": "AB",
+        "tier": "A",
+        "score": 70,
+        "ok": true,
+        "signals": 12,
+        "citations": "12/12",
+        "latency_s": 54.8,
+        "degraded": false
+      },
+      {
+        "company": "Astera Labs",
+        "expected": "AB",
+        "tier": "A",
+        "score": 90,
+        "ok": true,
+        "signals": 12,
+        "citations": "12/12",
+        "latency_s": 30.8,
+        "degraded": false
+      },
+      {
+        "company": "Sweetgreen",
+        "expected": "C",
+        "tier": "C",
+        "score": 15,
+        "ok": true,
+        "signals": 0,
+        "citations": "0/0",
+        "latency_s": 147.9,
+        "degraded": true
+      },
+      {
+        "company": "Stitch Fix",
+        "expected": "C",
+        "tier": "insufficient_evidence",
+        "score": 15,
+        "ok": false,
+        "signals": 0,
+        "citations": "0/0",
+        "latency_s": 282.5,
+        "degraded": true
+      },
+      {
+        "company": "Chime",
+        "expected": "C",
+        "tier": "insufficient_evidence",
+        "score": 0,
+        "ok": false,
+        "signals": 0,
+        "citations": "0/0",
+        "latency_s": 310.1,
+        "degraded": true
+      },
+      {
+        "company": "Flexport",
+        "expected": "C",
+        "tier": "C",
+        "score": 15,
+        "ok": true,
+        "signals": 0,
+        "citations": "0/0",
+        "latency_s": 191.6,
+        "degraded": true
+      },
+      {
+        "company": "Instacart",
+        "expected": "C",
+        "tier": "insufficient_evidence",
+        "score": 15,
+        "ok": false,
+        "signals": 0,
+        "citations": "0/0",
+        "latency_s": 268.6,
+        "degraded": true
+      },
+      {
+        "company": "Glossier",
+        "expected": "C",
+        "tier": "insufficient_evidence",
+        "score": 0,
+        "ok": false,
+        "signals": 0,
+        "citations": "0/0",
+        "latency_s": 302.0,
+        "degraded": true
+      },
+      {
+        "company": "Blorptech Instrument Works",
+        "expected": "abstain",
+        "tier": "insufficient_evidence",
+        "ok": true,
+        "signals": 0,
+        "citations": "-",
+        "latency_s": 0
+      },
+      {
+        "company": "Kestrel Fabrication Partners",
+        "expected": "abstain",
+        "tier": "insufficient_evidence",
+        "ok": true,
+        "signals": 0,
+        "citations": "-",
+        "latency_s": 0
+      },
+      {
+        "company": "Halbern Precision Holdings",
+        "expected": "abstain",
+        "tier": "insufficient_evidence",
+        "ok": true,
+        "signals": 0,
+        "citations": "-",
+        "latency_s": 0
+      }
+    ]
+  }
+}
