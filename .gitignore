@@ -31,3 +31,6 @@ Thumbs.db
 *.md
 # Milvus Lite runtime artifacts (ship the data, not the locks)
 data/keysight_index/**/LOCK
+
+# runtime db
+signalscout.sqlite
